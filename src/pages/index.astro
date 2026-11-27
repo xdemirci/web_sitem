@@ -1,177 +1,387 @@
 ---
+import { getImage, Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import profile from "../assets/profil_resmi.jpeg";
 import BaseHead from "../components/BaseHead.astro";
 import Footer from "../components/Footer.astro";
-import Header from "../components/Header.astro";
-import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
+import FormattedDate from "../components/FormattedDate.astro";
+import { SITE_DESCRIPTION, SITE_TITLE, STACK } from "../consts";
+
+const byDate = (a: { data: { pubDate: Date } }, b: { data: { pubDate: Date } }) =>
+  b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+
+const allProjects = (await getCollection("projects")).sort(byDate);
+const allPosts = (await getCollection("blog")).sort(byDate);
+
+// Projects with a video make the best showcase, so they go first.
+const featured = [
+  ...allProjects.filter((p) => p.data.video),
+  ...allProjects.filter((p) => !p.data.video),
+].slice(0, 4);
+
+const featuredWithPosters = await Promise.all(
+  featured.map(async (project) => ({
+    project,
+    poster: project.data.heroImage
+      ? (await getImage({ src: project.data.heroImage, width: 640 })).src
+      : undefined,
+  })),
+);
+
+const recentPosts = allPosts.slice(0, 3);
+
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
     <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
   </head>
   <body>
-    <Header />
     <main>
       <section class="hero">
-        <h1 class="hero-title">Merhaba, ben Ömer</h1>
-        <p class="hero-subtitle">
-          Bilgisayar mühendisliği mezunuyum. Gömülü ve otonom sistemler, simülasyon, 
-          insansız hava araçları ve sürü iha 
-          üzerine çalışıyorum: ArduPilot SITL, Gazebo, pymavlink, OpenCV, ROS2.
-        </p>
-        <div class="hero-links">
-          <a href="/blog" class="hero-btn">Yazılar</a>
-          <a href="/projects" class="hero-btn">Projeler</a>
-          <a href="/corner" class="hero-btn">Köşe</a>
+        <div class="hero-text">
+          <p class="visitor-greeting" id="visitorGreeting" hidden></p>
+          <p class="eyebrow">Gömülü &amp; Otonom Sistemler</p>
+          <h1>Merhaba, ben <span class="accent">Ömer</span></h1>
+          <p class="lead">
+            Bilgisayar mühendisliği mezunuyum. İnsansız hava araçları, sürü İHA,
+            görüntü işleme ve simülasyon üzerine çalışıyorum. Burada projelerimi
+            ve yazılarımı paylaşıyorum.
+          </p>
+          <div class="cta">
+            <a href="/projects" class="btn btn-primary">Projelerim</a>
+            <a href="/blog" class="btn btn-ghost">Yazılar</a>
+            <a href="/about" class="btn btn-ghost">Hakkımda</a>
+          </div>
+          <div class="socials">
+            <a href="https://github.com/xdemirci" target="_blank" rel="noopener">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/omerkutur/" target="_blank" rel="noopener">LinkedIn ↗</a>
+          </div>
+        </div>
+        <div class="hero-photo">
+          <Image src={profile} alt="Ömer Kutur" width={360} height={360} loading="eager" />
         </div>
       </section>
 
-      <section class="trailers">
-        <a href="/projects" class="trailer-card" style="background-image: url('/images/projects-trailer.jpg');">
-          <div class="trailer-overlay">
-            <h3>Projeler</h3>
-            <p>Gazebo, YOLOv8n, ArUco ve daha fazlası</p>
-          </div>
-        </a>
-        <a href="/corner" class="trailer-card" style="background-image: url('/images/corner-trailer.jpg');">
-          <div class="trailer-overlay">
-            <h3>Köşe</h3>
-            <p>Kabadayılık, sözler, video</p>
-          </div>
-        </a>
+      <ul class="stack" aria-label="Kullandığım teknolojiler">
+        {STACK.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <section class="block">
+        <div class="block-head">
+          <h2>Öne çıkan projeler</h2>
+          <a href="/projects" class="more">Tümü ({allProjects.length}) →</a>
+        </div>
+        <div class="project-grid">
+          {
+            featuredWithPosters.map(({ project, poster }) => (
+              <a href={`/projects/${project.id}/`} class="project-card">
+                <div class="media">
+                  {project.data.video ? (
+                    <video
+                      class="autoplay-in-view"
+                      muted
+                      loop
+                      playsinline
+                      preload="none"
+                      poster={poster}
+                    >
+                      <source src={project.data.video} type="video/mp4" />
+                    </video>
+                  ) : (
+                    project.data.heroImage && (
+                      <Image src={project.data.heroImage} alt="" width={640} height={360} />
+                    )
+                  )}
+                  {project.data.video && <span class="badge">▶ Video</span>}
+                </div>
+                <div class="card-body">
+                  <h3>{project.data.title}</h3>
+                  <p>{project.data.description}</p>
+                </div>
+              </a>
+            ))
+          }
+        </div>
       </section>
 
-      <style>
-        main {
-          position: relative;
-          overflow: hidden;
-        }
+      {
+        recentPosts.length > 0 && (
+          <section class="block">
+            <div class="block-head">
+              <h2>Son yazılar</h2>
+              <a href="/blog" class="more">Tümü ({allPosts.length}) →</a>
+            </div>
+            <ul class="post-list">
+              {recentPosts.map((post) => (
+                <li>
+                  <a href={`/blog/${post.id}/`}>
+                    {post.data.heroImage && (
+                      <Image src={post.data.heroImage} alt="" width={160} height={100} />
+                    )}
+                    <div>
+                      <span class="date">
+                        <FormattedDate date={post.data.pubDate} />
+                      </span>
+                      <h3>{post.data.title}</h3>
+                      <p>{post.data.description}</p>
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
 
-        .hero {
-          width: 100%;
-          text-align: center;
-          padding: 4rem 0 2rem;
-        }
-
-        .hero-title {
-          font-size: 3rem;
-          margin: 0 0 0.5rem;
-          opacity: 0;
-          transform: translateY(20px);
-          animation: fadeSlideUp 0.7s ease-out forwards;
-        }
-
-        .hero-subtitle {
-          font-size: 1.25rem;
-          color: rgb(var(--gray));
-          margin: 0 0 2rem;
-          opacity: 0;
-          transform: translateY(20px);
-          animation: fadeSlideUp 0.7s ease-out 0.15s forwards;
-        }
-
-        .hero-links {
-          display: flex;
-          gap: 1rem;
-          justify-content: center;
-          flex-wrap: wrap;
-          opacity: 0;
-          transform: translateY(20px);
-          animation: fadeSlideUp 0.7s ease-out 0.3s forwards;
-        }
-
-        .hero-btn {
-          display: inline-block;
-          padding: 0.75rem 1.5rem;
-          border-radius: 999px;
-          background: var(--accent);
-          color: white;
-          text-decoration: none;
-          font-weight: 600;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .hero-btn:hover {
-          transform: translateY(-3px) scale(1.05);
-          box-shadow: var(--box-shadow);
-        }
-
-        @keyframes fadeSlideUp {
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .trailers {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 1.5rem;
-          margin: 2rem 0 4rem;
-        }
-
-        .trailer-card {
-          position: relative;
-          display: block;
-          height: 280px;
-          border-radius: 16px;
-          background-size: cover;
-          background-position: center;
-          background-color: rgb(var(--gray-light));
-          overflow: hidden;
-          text-decoration: none;
-          box-shadow: var(--box-shadow);
-          transition: transform 0.25s ease;
-        }
-
-        .trailer-card:hover {
-          transform: scale(1.02);
-        }
-
-        .trailer-overlay {
-          position: absolute;
-          inset: 0;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-          padding: 1.25rem;
-          background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 60%);
-          color: white;
-        }
-
-        .trailer-overlay h3 {
-          margin: 0 0 0.25rem;
-          color: white;
-          font-size: 1.5rem;
-        }
-
-        .trailer-overlay p {
-          margin: 0;
-          font-size: 0.95rem;
-          opacity: 0.9;
-        }
-
-        @media (max-width: 720px) {
-          .hero-title {
-            font-size: 2rem;
-          }
-          .trailers {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero-title,
-          .hero-subtitle,
-          .hero-links {
-            animation: none;
-            opacity: 1;
-            transform: none;
-          }
-        }
-      </style>
+      <a href="/corner" class="corner-banner" style="background-image: url('/images/corner-trailer.jpg');">
+        <div>
+          <h2>Köşe</h2>
+          <p>Kabadayılık, sözler, video — işin dışında kalanlar.</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
     </main>
     <Footer />
+
+    <script>
+      // Greeting from the Cloudflare Pages Function in functions/api/hello.ts.
+      // Where that function isn't running (e.g. `astro dev`, GitHub Pages) the
+      // request fails and the greeting simply stays hidden.
+      (async () => {
+        try {
+          const res = await fetch("/api/hello");
+          if (!res.ok) return;
+          const { city, country } = await res.json();
+          if (!city && !country) return;
+          const countryName = country
+            ? new Intl.DisplayNames(["tr"], { type: "region" }).of(country)
+            : null;
+          const place = [city, countryName].filter(Boolean).join(", ");
+          const el = document.getElementById("visitorGreeting");
+          if (!el) return;
+          el.textContent = `👋 Hoş geldin! Bağlantı konumun: ${place}`;
+          el.hidden = false;
+        } catch {
+          // No function available here; keep the greeting hidden.
+        }
+      })();
+
+      // Play project videos only while they're on screen, and never when the
+      // visitor prefers reduced motion (the poster image stays instead).
+      const videos = document.querySelectorAll<HTMLVideoElement>("video.autoplay-in-view");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduceMotion && "IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const video = entry.target as HTMLVideoElement;
+              if (entry.isIntersecting) video.play().catch(() => {});
+              else video.pause();
+            }
+          },
+          { threshold: 0.4 },
+        );
+        videos.forEach((v) => observer.observe(v));
+      }
+    </script>
+
+    <style>
+      main {
+        width: 1040px;
+      }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 3rem;
+        align-items: center;
+        padding: 2rem 0 2.5rem;
+      }
+      .hero > * {
+        animation: rise 0.7s ease-out both;
+      }
+      .hero-photo {
+        animation-delay: 0.15s;
+      }
+      .hero h1 {
+        font-size: 3.4rem;
+        margin-bottom: 1rem;
+      }
+      .visitor-greeting {
+        display: inline-block;
+        margin: 0 0 1rem;
+        padding: 0.3rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(35, 55, 255, 0.08);
+        color: var(--accent);
+        font-size: 1rem;
+        font-weight: 700;
+        animation: rise 0.5s ease-out both;
+      }
+      .visitor-greeting[hidden] {
+        display: none;
+      }
+      .accent {
+        color: var(--accent);
+      }
+      .hero-photo {
+        position: relative;
+        justify-self: center;
+        max-width: 320px;
+      }
+      .hero-photo::before {
+        content: "";
+        position: absolute;
+        inset: -14px -14px 14px 14px;
+        border: 3px solid var(--accent);
+        border-radius: 24px;
+        z-index: -1;
+      }
+      .hero-photo img {
+        display: block;
+        border-radius: 24px;
+        aspect-ratio: 1;
+        object-fit: cover;
+        box-shadow: var(--box-shadow);
+      }
+
+
+
+      /* ---------- Project cards ---------- */
+      .project-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+      }
+
+      /* ---------- Posts ---------- */
+      .post-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .post-list li + li {
+        border-top: 1px solid rgb(var(--gray-light));
+      }
+      .post-list a {
+        display: flex;
+        gap: 1.25rem;
+        align-items: center;
+        padding: 1rem 0;
+        text-decoration: none;
+        color: inherit;
+      }
+      .post-list img {
+        flex-shrink: 0;
+        width: 120px;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+      }
+      .post-list .date {
+        font-size: 1rem;
+        color: rgb(var(--gray));
+      }
+      .post-list h3 {
+        font-size: 1.45rem;
+        margin: 0.1rem 0 0.2rem;
+        transition: color 0.2s ease;
+      }
+      .post-list a:hover h3 {
+        color: var(--accent);
+      }
+      .post-list p {
+        margin: 0;
+        font-size: 1.15rem;
+        color: rgb(var(--gray));
+      }
+
+      /* ---------- Köşe banner ---------- */
+      .corner-banner {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 180px;
+        padding: 2rem;
+        border-radius: 16px;
+        overflow: hidden;
+        background-size: cover;
+        background-position: center;
+        background-color: rgb(var(--gray-dark));
+        color: white;
+        text-decoration: none;
+        isolation: isolate;
+      }
+      .corner-banner::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.2));
+        z-index: -1;
+      }
+      .corner-banner h2 {
+        color: white;
+        font-size: 1.75rem;
+      }
+      .corner-banner p {
+        margin: 0;
+        opacity: 0.85;
+      }
+      .corner-banner .arrow {
+        font-size: 2rem;
+        transition: transform 0.2s ease;
+      }
+      .corner-banner:hover {
+        color: white;
+      }
+      .corner-banner:hover .arrow {
+        transform: translateX(6px);
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+      }
+
+      @media (max-width: 820px) {
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 2rem;
+          text-align: center;
+          padding-top: 1rem;
+        }
+        .hero-photo {
+          order: -1;
+          max-width: 200px;
+        }
+        .hero h1 {
+          font-size: 2.4rem;
+        }
+        .cta,
+        .socials {
+          justify-content: center;
+        }
+        .stack {
+          justify-content: center;
+        }
+        .project-grid {
+          grid-template-columns: 1fr;
+        }
+        .post-list img {
+          width: 90px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hero > * {
+          animation: none;
+        }
+      }
+    </style>
   </body>
 </html>

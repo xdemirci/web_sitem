@@ -1,0 +1,45 @@
+---
+// Pill-style navigation between the main sections, used on every page except
+// the home page (which links to everything from its intro instead).
+const links = [
+	{ href: '/', label: 'Anasayfa' },
+	{ href: '/blog/', label: 'Yazılar' },
+	{ href: '/projects/', label: 'Projeler' },
+	{ href: '/about/', label: 'Hakkımda' },
+	{ href: '/corner/', label: 'Köşe' },
+];
+
+const path = Astro.url.pathname;
+const isActive = (href: string) =>
+	href === '/' ? path === '/' : path === href.slice(0, -1) || path.startsWith(href);
+---
+
+<nav class="page-nav" aria-label="Sayfalar">
+	{
+		links.map(({ href, label }) => (
+			<a
+				href={href}
+				class:list={['btn', isActive(href) ? 'btn-primary' : 'btn-ghost']}
+				aria-current={isActive(href) ? 'page' : undefined}
+			>
+				{href === '/' && <span aria-hidden="true">← </span>}
+				{label}
+			</a>
+		))
+	}
+</nav>
+
+<style>
+	.page-nav {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.6rem;
+		max-width: 1040px;
+		margin: 0 auto 2.5rem;
+	}
+	.page-nav .btn {
+		padding: 0.45rem 1.1rem;
+		font-size: 1rem;
+	}
+</style>

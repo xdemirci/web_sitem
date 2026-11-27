@@ -1,19 +1,178 @@
 ---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
 import AboutHeroImage from '../assets/romanya_resim2.jpg';
-import Layout from '../layouts/BlogPost.astro';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import HomeBouncer from '../components/HomeBouncer.astro';
+import PageNav from '../components/PageNav.astro';
+import { SITE_TITLE, STACK } from '../consts';
+
+const projectCount = (await getCollection('projects')).length;
+const postCount = (await getCollection('blog')).length;
 ---
 
-<Layout
-    title="Hakkımda"
-    description="hakkımda"
-    pubDate={new Date('August 08 2021')}
-    heroImage={AboutHeroImage}
->
-    <p>
-        Selçuk Üniversitesi Bilgisayar Mühendisliğinde lisans eğitimimi tamamaladım.
-        En düşük seviyeden en yüksek seviyeye her alanda çalışmalar yaptım.  
-        Bare metal register seviyesinde blink led projelerinden, mobil cihazlar
-        üzerinde çalışan .NET uygulamalarına kadar..
-    </p>
+<!doctype html>
+<html lang="tr">
+	<head>
+		<BaseHead title={`Hakkımda | ${SITE_TITLE}`} description="hakkımda" image={AboutHeroImage} />
+	</head>
+	<body>
+		<HomeBouncer />
+		<main>
+			<PageNav />
 
-</Layout>
+			<section class="about-hero">
+				<div class="about-text">
+					<p class="eyebrow">Hakkımda</p>
+					<h1>Ömer Kutur</h1>
+					<p class="lead">
+						Selçuk Üniversitesi Bilgisayar Mühendisliğinde lisans eğitimimi tamamaladım.
+						En düşük seviyeden en yüksek seviyeye her alanda çalışmalar yaptım.
+						Bare metal register seviyesinde blink led projelerinden, mobil cihazlar
+						üzerinde çalışan .NET uygulamalarına kadar.
+					</p>
+					<div class="socials">
+						<a href="https://github.com/xdemirci" target="_blank" rel="noopener">GitHub ↗</a>
+						<a href="https://www.linkedin.com/in/omerkutur/" target="_blank" rel="noopener">LinkedIn ↗</a>
+					</div>
+				</div>
+				<div class="about-photo">
+					<Image src={AboutHeroImage} alt="" width={560} loading="eager" />
+				</div>
+			</section>
+
+			<section class="block">
+				<div class="block-head">
+					<h2>Çalıştığım araçlar</h2>
+				</div>
+				<ul class="stack" aria-label="Kullandığım teknolojiler">
+					{STACK.map((item) => <li>{item}</li>)}
+				</ul>
+			</section>
+
+			<section class="next">
+				<a href="/projects/" class="next-card">
+					<span class="next-count">{projectCount}</span>
+					<span class="next-label">Projelerim →</span>
+				</a>
+				<a href="/blog/" class="next-card">
+					<span class="next-count">{postCount}</span>
+					<span class="next-label">Yazılarım →</span>
+				</a>
+			</section>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	main {
+		width: 1040px;
+	}
+
+	.about-hero {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: 3rem;
+		align-items: center;
+		padding: 1rem 0 3rem;
+	}
+	.about-hero > * {
+		animation: rise 0.7s ease-out both;
+	}
+	.about-photo {
+		position: relative;
+		animation-delay: 0.15s;
+	}
+	.about-photo::before {
+		content: '';
+		position: absolute;
+		inset: -14px -14px 14px 14px;
+		border: 3px solid var(--accent);
+		border-radius: 24px;
+		z-index: -1;
+	}
+	.about-photo img {
+		display: block;
+		border-radius: 24px;
+		box-shadow: var(--box-shadow);
+	}
+	.about-text h1 {
+		font-size: 3.4rem;
+		margin-bottom: 1rem;
+	}
+	.about-text .lead {
+		margin-bottom: 0;
+	}
+
+	.next {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem;
+		margin-bottom: 2rem;
+	}
+	.next-card {
+		display: flex;
+		align-items: baseline;
+		gap: 1rem;
+		padding: 1.5rem 1.75rem;
+		border-radius: 16px;
+		border: 1px solid rgb(var(--gray-light));
+		background: white;
+		text-decoration: none;
+		color: rgb(var(--black));
+		transition: transform 0.25s ease, box-shadow 0.25s ease;
+	}
+	.next-card:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--box-shadow);
+		color: var(--accent);
+	}
+	.next-count {
+		font-size: 3rem;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--accent);
+	}
+	.next-label {
+		font-size: 1.4rem;
+		font-weight: 700;
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+
+	@media (max-width: 820px) {
+		.about-hero {
+			grid-template-columns: 1fr;
+			gap: 2.5rem;
+			text-align: center;
+		}
+		.about-photo {
+			order: -1;
+			max-width: 420px;
+			justify-self: center;
+		}
+		.about-text h1 {
+			font-size: 2.4rem;
+		}
+		.socials,
+		.stack {
+			justify-content: center;
+		}
+		.next {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.about-hero > * {
+			animation: none;
+		}
+	}
+</style>

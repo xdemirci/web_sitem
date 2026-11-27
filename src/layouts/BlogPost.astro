@@ -4,7 +4,8 @@ import type { CollectionEntry } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import Header from '../components/Header.astro';
+import HomeBouncer from '../components/HomeBouncer.astro';
+import PageNav from '../components/PageNav.astro';
 
 type Props = CollectionEntry<'blog'>['data'] & { video?: string };
 
@@ -63,8 +64,9 @@ const { title, description, pubDate, updatedDate, heroImage, video } = Astro.pro
 	</head>
 
 	<body>
-		<Header />
+		<HomeBouncer />
 		<main>
+			<PageNav />
 			<article>
 				<div class="hero-image">
 					{video && (

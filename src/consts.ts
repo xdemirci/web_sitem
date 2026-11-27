@@ -3,3 +3,16 @@
 
 export const SITE_TITLE = 'Ömer Kutur';
 export const SITE_DESCRIPTION = 'Drone, otonom sistemler ve simülasyon projelerim: ArduPilot, Gazebo, MAVLink, OpenCV.';
+
+// Tech stack tags shown on the home and about pages.
+export const STACK = [
+	'ArduPilot SITL',
+	'Gazebo',
+	'ROS2',
+	'pymavlink',
+	'OpenCV',
+	'YOLOv8',
+	'STM32',
+	'Python',
+	'C',
+];
